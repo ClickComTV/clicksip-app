@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ClickSIP" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand_green</item>
+        <item name="colorPrimaryDark">@color/brand_green_dark</item>
+        <item name="colorSecondary">@color/brand_green_light</item>
+        <item name="android:statusBarColor">@color/brand_green_dark</item>
+    </style>
+    <style name="Theme.ClickSIP.Call" parent="Theme.ClickSIP">
+        <item name="android:windowBackground">@color/call_bg</item>
+        <item name="android:statusBarColor">@color/call_bg</item>
+    </style>
+</resources>

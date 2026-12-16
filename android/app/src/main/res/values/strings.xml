@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClickSIP</string>
+    <string name="channel_incoming">Apeluri de la interfon</string>
+    <string name="channel_ongoing">Apel în curs</string>
+    <string name="incoming_video_call">Apel video de la interfon</string>
+    <string name="in_call">În apel</string>
+
+    <string name="setup_title">Configurare cont</string>
+    <string name="setup_hint">Scanează codul QR primit de la administrator sau introdu datele contului.</string>
+    <string name="scan_qr">Scanează cod QR</string>
+    <string name="scan_prompt">Îndreaptă camera spre codul QR ClickSIP</string>
+    <string name="qr_invalid">Codul QR nu este un cod ClickSIP valid</string>
+    <string name="or_manual">sau manual</string>
+    <string name="server">Server (domeniu sau IP FreePBX)</string>
+    <string name="port">Port</string>
+    <string name="user">Extensie</string>
+    <string name="password">Parolă</string>
+    <string name="save">Salvează</string>
+    <string name="saved">Salvat</string>
+    <string name="fill_all">Completează serverul, extensia și parola</string>
+
+    <string name="account_uri">Extensia %1$s · %2$s</string>
+    <string name="state_online">Conectat</string>
+    <string name="state_connecting">Se conectează…</string>
+    <string name="state_failed">Conectare eșuată</string>
+    <string name="state_offline">Deconectat</string>
+    <string name="push_on">Notificări push: active</string>
+    <string name="push_off">Notificări push: neconfigurate (aplicația sună doar când e deschisă)</string>
+    <string name="history">Istoric apeluri</string>
+    <string name="no_history">Niciun apel încă</string>
+    <string name="call_answered">Răspuns</string>
+    <string name="call_missed">Pierdut</string>
+    <string name="call_declined">Respins</string>
+    <string name="call_other">Încheiat</string>
+    <string name="door_settings">Deschidere ușă</string>
+    <string name="door_code">Cod DTMF pentru deschidere</string>
+    <string name="dtmf_info">Trimite codul prin SIP INFO (recomandat pentru Hikvision)</string>
+    <string name="logout">Deconectează contul</string>
+    <string name="logout_confirm">Sigur vrei să scoți contul de pe acest telefon?</string>
+    <string name="source_code">Cod sursă (AGPLv3)</string>
+    <string name="source_url">https://github.com/ClickComTV/clicksip-app</string>
+
+    <string name="answer">Răspunde</string>
+    <string name="decline">Respinge</string>
+    <string name="hangup">Închide</string>
+    <string name="open_door">Deschide ușa</string>
+    <string name="door_opening">Comanda de deschidere a fost trimisă</string>
+    <string name="mute">Oprește microfonul</string>
+    <string name="unmute">Pornește microfonul</string>
+    <string name="speaker">Difuzor</string>
+    <string name="no_video">Fără imagine video</string>
+</resources>

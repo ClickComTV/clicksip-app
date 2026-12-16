@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.78" android:scaleY="0.78">
+        <!-- "C" ring -->
+        <path
+            android:pathData="M742,330 A300,300 0 1,0 742,694"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="92"
+            android:strokeLineCap="round" />
+        <!-- intercom panel -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M458,340 H566 A46,46 0 0,1 612,386 V638 A46,46 0 0,1 566,684 H458 A46,46 0 0,1 412,638 V386 A46,46 0 0,1 458,340 Z" />
+        <path android:fillColor="#0B6B47" android:pathData="M512,378 a52,52 0 1,0 0.1,0 Z" />
+        <path android:fillColor="#7CE0B4" android:pathData="M512,408 a22,22 0 1,0 0.1,0 Z" />
+        <path
+            android:pathData="M512,564 a34,34 0 1,0 0.1,0 Z"
+            android:strokeColor="#0B6B47"
+            android:strokeWidth="18" />
+        <!-- signal -->
+        <path
+            android:pathData="M790,420 A110,110 0 0,1 790,604"
+            android:strokeColor="#7CE0B4"
+            android:strokeWidth="40"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

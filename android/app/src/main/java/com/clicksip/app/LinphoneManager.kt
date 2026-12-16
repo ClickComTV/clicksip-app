@@ -1,0 +1,149 @@
+package com.clicksip.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import org.linphone.core.Account
+import org.linphone.core.Call
+import org.linphone.core.Core
+import org.linphone.core.CoreListenerStub
+import org.linphone.core.Factory
+import org.linphone.core.MediaDirection
+import org.linphone.core.MediaEncryption
+import org.linphone.core.RegistrationState
+import org.linphone.core.TransportType
+
+/**
+ * Owns the single Linphone Core of the app. Everything runs on the main
+ * thread (the Core auto-iterates there).
+ */
+object LinphoneManager {
+    private const val TAG = "ClickSIP"
+
+    lateinit var core: Core
+        private set
+    private lateinit var appContext: Context
+    private val main = Handler(Looper.getMainLooper())
+
+    val isStarted get() = ::core.isInitialized
+
+    /** Last registration state, for the status line on the main screen. */
+    var registrationState: RegistrationState = RegistrationState.None
+        private set
+    private val regListeners = mutableSetOf<(RegistrationState) -> Unit>()
+    private val callListeners = mutableSetOf<(Call, Call.State) -> Unit>()
+
+    fun addRegistrationListener(l: (RegistrationState) -> Unit) { regListeners += l; l(registrationState) }
+    fun removeRegistrationListener(l: (RegistrationState) -> Unit) { regListeners -= l }
+    fun addCallListener(l: (Call, Call.State) -> Unit) { callListeners += l }
+    fun removeCallListener(l: (Call, Call.State) -> Unit) { callListeners -= l }
+
+    private val listener = object : CoreListenerStub() {
+        override fun onAccountRegistrationStateChanged(core: Core, account: Account, state: RegistrationState?, message: String) {
+            Log.i(TAG, "registration $state $message")
+            registrationState = state ?: RegistrationState.None
+            regListeners.toList().forEach { it(registrationState) }
+        }
+
+        override fun onCallStateChanged(core: Core, call: Call, state: Call.State?, message: String) {
+            Log.i(TAG, "call ${call.remoteAddress.asStringUriOnly()} -> $state")
+            when (state) {
+                Call.State.IncomingReceived, Call.State.IncomingEarlyMedia ->
+                    if (state == Call.State.IncomingReceived) CallNotifications.showIncoming(appContext, call)
+                Call.State.Connected, Call.State.StreamsRunning -> CallNotifications.showOngoing(appContext, call)
+                Call.State.End, Call.State.Error, Call.State.Released -> CallNotifications.cancel(appContext)
+                else -> {}
+            }
+            state?.let { s -> callListeners.toList().forEach { it(call, s) } }
+        }
+    }
+
+    /** Creates and starts the Core once; safe to call many times. */
+    fun start(context: Context) {
+        if (isStarted) return
+        appContext = context.applicationContext
+        val factory = Factory.instance()
+        factory.setDebugMode(BuildConfig.DEBUG, TAG)
+        core = factory.createCore(null, null, appContext)
+        core.isAutoIterateEnabled = true
+        core.isVideoCaptureEnabled = true
+        core.isVideoDisplayEnabled = true
+        // Accept the intercom's video automatically; don't send our camera by default.
+        core.videoActivationPolicy = factory.createVideoActivationPolicy().apply {
+            automaticallyAccept = true
+            automaticallyInitiate = false
+        }
+        // Hikvision door stations send H.264 + G.711.
+        core.videoPayloadTypes.forEach { it.enable(it.mimeType.equals("H264", true) || it.mimeType.equals("VP8", true)) }
+        core.audioPayloadTypes.forEach {
+            val m = it.mimeType.uppercase()
+            it.enable(m == "PCMU" || m == "PCMA" || m == "OPUS" || m == "TELEPHONE-EVENT")
+        }
+        core.addListener(listener)
+        core.start()
+        applyDtmfSettings(Settings(appContext))
+        Settings(appContext).account?.let { configureAccount(it) }
+    }
+
+    fun applyDtmfSettings(s: Settings) {
+        core.useInfoForDtmf = s.dtmfViaSipInfo
+        core.useRfc2833ForDtmf = !s.dtmfViaSipInfo
+    }
+
+    /** Replaces any existing account with the given one and registers it. */
+    fun configureAccount(p: Provisioning) {
+        core.clearAccounts()
+        core.clearAllAuthInfo()
+        val factory = Factory.instance()
+        val transport = when (p.sipTransport.lowercase()) {
+            "tls" -> TransportType.Tls
+            "tcp" -> TransportType.Tcp
+            else -> TransportType.Udp
+        }
+        val identity = factory.createAddress("sip:${p.sipUser}@${p.sipDomain}") ?: return
+        identity.displayName = p.displayName
+        val server = factory.createAddress("sip:${p.sipDomain}:${p.sipPort}") ?: return
+        server.transport = transport
+
+        core.addAuthInfo(factory.createAuthInfo(p.sipUser, null, p.sipPassword, null, null, p.sipDomain))
+        val params = core.createAccountParams().apply {
+            identityAddress = identity
+            serverAddress = server
+            isRegisterEnabled = true
+            expires = 300
+        }
+        if (transport == TransportType.Tls) core.mediaEncryption = MediaEncryption.SRTP
+        val account = core.createAccount(params)
+        core.addAccount(account)
+        core.defaultAccount = account
+    }
+
+    fun removeAccount() {
+        core.defaultAccount?.let { acc ->
+            val p = acc.params.clone()
+            p.isRegisterEnabled = false
+            acc.params = p
+        }
+        main.postDelayed({ core.clearAccounts(); core.clearAllAuthInfo() }, 1500)
+    }
+
+    /** Called when a push arrives: make sure we are registered right now. */
+    fun wakeUp(context: Context) {
+        start(context)
+        core.ensureRegistered()
+    }
+
+    fun currentCall(): Call? = core.currentCall ?: core.calls.firstOrNull()
+
+    fun answer(call: Call) {
+        val params = core.createCallParams(call) ?: return call.accept()
+        params.isVideoEnabled = true
+        params.videoDirection = MediaDirection.RecvOnly
+        call.acceptWithParams(params)
+    }
+
+    fun openDoor(call: Call, code: String) {
+        call.sendDtmfs(code)
+    }
+}

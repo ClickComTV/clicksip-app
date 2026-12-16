@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_green">#0F8A5A</color>
+    <color name="brand_green_dark">#0B6B47</color>
+    <color name="brand_green_light">#7CE0B4</color>
+    <color name="ink">#1F2A2E</color>
+    <color name="state_wait">#F0A500</color>
+    <color name="state_error">#D93025</color>
+    <color name="decline_red">#E53935</color>
+    <color name="call_bg">#101814</color>
+</resources>
