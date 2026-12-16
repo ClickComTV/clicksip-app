@@ -107,11 +107,18 @@ object LinphoneManager {
         server.transport = transport
 
         core.addAuthInfo(factory.createAuthInfo(p.sipUser, null, p.sipPassword, null, null, p.sipDomain))
+        // STUN so the SDP carries our public address instead of the private
+        // one (phones on 4G / behind a router).
+        val nat = core.createNatPolicy().apply {
+            stunServer = "stun.l.google.com:19302"
+            isStunEnabled = true
+        }
         val params = core.createAccountParams().apply {
             identityAddress = identity
             serverAddress = server
             isRegisterEnabled = true
             expires = 300
+            natPolicy = nat
         }
         if (transport == TransportType.Tls) core.mediaEncryption = MediaEncryption.SRTP
         val account = core.createAccount(params)
@@ -143,7 +150,11 @@ object LinphoneManager {
             return
         }
         params.isVideoEnabled = true
-        params.videoDirection = MediaDirection.RecvOnly
+        // Send a static picture (never the real camera) so that video RTP
+        // flows both ways: FreePBX learns our real address from the packets
+        // we send (symmetric RTP); with recvonly it never sends us video.
+        core.videoDevicesList.firstOrNull { it.startsWith("StaticImage") }?.let { core.videoDevice = it }
+        params.videoDirection = MediaDirection.SendRecv
         call.acceptWithParams(params)
     }
 
