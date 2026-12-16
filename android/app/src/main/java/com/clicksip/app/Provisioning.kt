@@ -73,9 +73,9 @@ class Settings(context: Context) {
         get() = prefs.getString("doorCode", "#") ?: "#"
         set(v) = prefs.edit().putString("doorCode", v).apply()
 
-    /** Send DTMF as SIP INFO (Hikvision) instead of RFC 2833. */
+    /** Send DTMF as SIP INFO instead of RFC 2833 (RFC 2833 works like PortSIP UC). */
     var dtmfViaSipInfo: Boolean
-        get() = prefs.getBoolean("dtmfInfo", true)
+        get() = prefs.getBoolean("dtmfInfo", false)
         set(v) = prefs.edit().putBoolean("dtmfInfo", v).apply()
 
     val deviceId: String

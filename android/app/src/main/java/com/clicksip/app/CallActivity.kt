@@ -62,6 +62,7 @@ class CallActivity : AppCompatActivity() {
             b.mute.setText(if (core.isMicEnabled) R.string.mute else R.string.unmute)
         }
         b.speaker.setOnClickListener { toggleSpeaker() }
+        b.keypad.setOnClickListener { showKeypad() }
 
         handleIntent(intent)
     }
@@ -93,6 +94,38 @@ class CallActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (LinphoneManager.isStarted) LinphoneManager.core.nativeVideoWindowId = null
+    }
+
+    /** Phone-style keypad; every key is sent to the intercom as DTMF. */
+    private fun showKeypad() {
+        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#")
+        val shown = android.widget.TextView(this).apply {
+            textSize = 28f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 24, 0, 24)
+        }
+        val grid = android.widget.GridLayout(this).apply { columnCount = 3; setPadding(24, 0, 24, 24) }
+        keys.forEach { k ->
+            grid.addView(com.google.android.material.button.MaterialButton(this).apply {
+                text = k
+                textSize = 24f
+                layoutParams = android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f),
+                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f),
+                ).apply { width = 0; setMargins(8, 8, 8, 8) }
+                setOnClickListener {
+                    LinphoneManager.currentCall()?.sendDtmf(k[0])
+                    shown.append(k)
+                }
+            })
+        }
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(shown)
+            addView(grid)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this).setView(box)
+            .setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun toggleSpeaker() {

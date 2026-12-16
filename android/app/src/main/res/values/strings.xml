@@ -35,7 +35,7 @@
     <string name="call_other">Încheiat</string>
     <string name="door_settings">Deschidere ușă</string>
     <string name="door_code">Cod DTMF pentru deschidere</string>
-    <string name="dtmf_info">Trimite codul prin SIP INFO (recomandat pentru Hikvision)</string>
+    <string name="dtmf_info">Trimite codul prin SIP INFO (doar dacă # nu deschide ușa)</string>
     <string name="logout">Deconectează contul</string>
     <string name="logout_confirm">Sigur vrei să scoți contul de pe acest telefon?</string>
     <string name="source_code">Cod sursă (AGPLv3)</string>
@@ -49,5 +49,6 @@
     <string name="mute">Oprește microfonul</string>
     <string name="unmute">Pornește microfonul</string>
     <string name="speaker">Difuzor</string>
+    <string name="keypad">Tastatură</string>
     <string name="no_video">Fără imagine video</string>
 </resources>

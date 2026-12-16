@@ -73,21 +73,35 @@ object CallNotifications {
                 ).setIsVideo(true),
             )
             .build()
-        ctx.getSystemService(NotificationManager::class.java).notify(ID, n)
+        notifySafely(ctx, n, openCallScreen = true)
     }
 
     fun showOngoing(ctx: Context, call: Call) {
-        val caller = Person.Builder().setName(callerName(call)).build()
+        // A plain notification: Android only allows CallStyle "ongoing" for
+        // foreground services, and refusing it crashed the app on answer.
         val n = NotificationCompat.Builder(ctx, CH_ONGOING)
             .setSmallIcon(R.drawable.ic_stat_clicksip)
             .setColor(ctx.getColor(R.color.brand_green))
             .setContentTitle(callerName(call))
+            .setContentText(ctx.getString(R.string.in_call))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setContentIntent(openCall(ctx))
-            .setStyle(NotificationCompat.CallStyle.forOngoingCall(caller, action(ctx, CallActionReceiver.HANGUP, 4)))
+            .addAction(0, ctx.getString(R.string.hangup), action(ctx, CallActionReceiver.HANGUP, 4))
             .build()
-        ctx.getSystemService(NotificationManager::class.java).notify(ID, n)
+        notifySafely(ctx, n)
+    }
+
+    /** Never let a refused notification take the call down with it. */
+    private fun notifySafely(ctx: Context, n: Notification, openCallScreen: Boolean = false) {
+        try {
+            ctx.getSystemService(NotificationManager::class.java).notify(ID, n)
+        } catch (e: Exception) {
+            android.util.Log.w("ClickSIP", "notification refused: ${e.message}")
+            if (openCallScreen) {
+                ctx.startActivity(Intent(ctx, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
     }
 
     fun cancel(ctx: Context) {
