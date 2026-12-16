@@ -137,7 +137,11 @@ object LinphoneManager {
     fun currentCall(): Call? = core.currentCall ?: core.calls.firstOrNull()
 
     fun answer(call: Call) {
-        val params = core.createCallParams(call) ?: return call.accept()
+        val params = core.createCallParams(call)
+        if (params == null) {
+            call.accept()
+            return
+        }
         params.isVideoEnabled = true
         params.videoDirection = MediaDirection.RecvOnly
         call.acceptWithParams(params)
