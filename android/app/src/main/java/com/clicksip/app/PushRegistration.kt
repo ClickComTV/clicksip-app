@@ -23,24 +23,37 @@ object PushRegistration {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { send(ctx, it) }
     }
 
+    /** Push gateway runs on the FreePBX server unless the account says otherwise. */
+    private fun gatewayUrl(acc: Provisioning) = acc.pushUrl ?: "http://${acc.sipDomain}:3100"
+
+    /**
+     * Proves the extension with an HMAC of the SIP password, so the password
+     * itself is never sent to the gateway.
+     */
+    private fun signed(acc: Provisioning, deviceId: String, token: String): JSONObject {
+        val ts = System.currentTimeMillis() / 1000
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(acc.sipPassword.toByteArray(), "HmacSHA256"))
+        val sig = mac.doFinal("${acc.sipUser}|$deviceId|$token|$ts".toByteArray()).joinToString("") { "%02x".format(it) }
+        return JSONObject().apply {
+            put("ext", acc.sipUser); put("deviceId", deviceId); put("ts", ts); put("sig", sig)
+            acc.pushKey?.let { put("key", it) }
+        }
+    }
+
     fun send(ctx: Context, token: String) {
         val s = Settings(ctx)
         val acc = s.account ?: return
-        val url = acc.pushUrl ?: return
-        val key = acc.pushKey ?: return
-        val body = JSONObject().apply {
-            put("ext", acc.sipUser); put("key", key); put("deviceId", s.deviceId)
+        val body = signed(acc, s.deviceId, token).apply {
             put("platform", "android"); put("pushToken", token); put("appVersion", BuildConfig.VERSION_NAME)
         }.toString()
-        request(url, "POST", body)
+        request(gatewayUrl(acc), "POST", body)
     }
 
     fun unregister(ctx: Context) {
         val s = Settings(ctx)
         val acc = s.account ?: return
-        val url = acc.pushUrl ?: return
-        val body = JSONObject().apply { put("ext", acc.sipUser); put("key", acc.pushKey); put("deviceId", s.deviceId) }.toString()
-        request(url, "DELETE", body)
+        request(gatewayUrl(acc), "DELETE", signed(acc, s.deviceId, "").toString())
     }
 
     private fun request(base: String, method: String, body: String) = thread {
