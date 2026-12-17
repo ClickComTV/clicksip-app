@@ -4,6 +4,5 @@ local.properties
 *.iml
 .idea/
 android/app/google-services.json
-*.keystore
 *.jks
 .DS_Store

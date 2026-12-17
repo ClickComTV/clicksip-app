@@ -19,16 +19,19 @@
     <string name="save">Salvează</string>
     <string name="saved">Salvat</string>
     <string name="fill_all">Completează serverul, extensia și parola</string>
-
-    <string name="account_uri">Extensia %1$s · %2$s</string>
     <string name="state_online">Conectat</string>
     <string name="state_connecting">Se conectează…</string>
     <string name="state_failed">Conectare eșuată</string>
     <string name="state_offline">Deconectat</string>
-    <string name="push_on">Notificări push: active</string>
-    <string name="push_off">Notificări push: neconfigurate (aplicația sună doar când e deschisă)</string>
-    <string name="history">Istoric apeluri</string>
+    <string name="history">Apeluri recente</string>
     <string name="no_history">Niciun apel încă</string>
+    <string name="menu">Meniu</string>
+    <string name="intercom">Interfon</string>
+    <string name="headline_ready">Gata de apeluri</string>
+    <string name="headline_wait">Se conectează…</string>
+    <string name="headline_off">Fără conexiune</string>
+    <string name="today">Azi</string>
+    <string name="yesterday">Ieri</string>
     <string name="call_answered">Răspuns</string>
     <string name="call_missed">Pierdut</string>
     <string name="call_declined">Respins</string>

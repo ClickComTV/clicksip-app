@@ -4,7 +4,9 @@
         <item name="colorPrimary">@color/brand_green</item>
         <item name="colorPrimaryDark">@color/brand_green_dark</item>
         <item name="colorSecondary">@color/brand_green_light</item>
-        <item name="android:statusBarColor">@color/brand_green_dark</item>
+        <item name="android:statusBarColor">#17A36B</item>
+        <item name="android:navigationBarColor">#F5F8F6</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
     <style name="Theme.ClickSIP.Call" parent="Theme.ClickSIP">
         <item name="android:windowBackground">@color/call_bg</item>

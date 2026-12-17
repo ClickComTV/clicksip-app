@@ -41,30 +41,32 @@ class MainActivity : AppCompatActivity() {
         }
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
-        setSupportActionBar(b.toolbar)
-
-        val acc = settings.account!!
-        b.accountName.text = acc.displayName
-        b.accountUri.text = getString(R.string.account_uri, acc.sipUser, acc.sipDomain)
         b.history.layoutManager = LinearLayoutManager(this)
-
-        b.pushState.text = getString(
-            if (PushRegistration.isAvailable(this)) R.string.push_on else R.string.push_off,
-        )
-        b.sourceLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url))))
-        }
-        b.logout.setOnClickListener {
-            AlertDialog.Builder(this).setMessage(R.string.logout_confirm)
-                .setPositiveButton(R.string.logout) { _, _ ->
-                    PushRegistration.unregister(this)
-                    LinphoneManager.removeAccount()
-                    settings.account = null
-                    startActivity(Intent(this, SetupActivity::class.java))
-                    finish()
-                }.setNegativeButton(android.R.string.cancel, null).show()
+        b.menu.setOnClickListener { v ->
+            val m = android.widget.PopupMenu(this, v)
+            m.menu.add(0, 1, 0, R.string.source_code)
+            m.menu.add(0, 2, 1, R.string.logout)
+            m.setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url))))
+                    2 -> confirmLogout()
+                }
+                true
+            }
+            m.show()
         }
         askPermissions()
+    }
+
+    private fun confirmLogout() {
+        AlertDialog.Builder(this).setMessage(R.string.logout_confirm)
+            .setPositiveButton(R.string.logout) { _, _ ->
+                PushRegistration.unregister(this)
+                LinphoneManager.removeAccount()
+                settings.account = null
+                startActivity(Intent(this, SetupActivity::class.java))
+                finish()
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     override fun onStart() {
@@ -84,12 +86,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showState(s: RegistrationState) {
-        val (text, color) = when (s) {
-            RegistrationState.Ok -> R.string.state_online to R.color.brand_green
-            RegistrationState.Progress -> R.string.state_connecting to R.color.state_wait
-            RegistrationState.Failed -> R.string.state_failed to R.color.state_error
-            else -> R.string.state_offline to R.color.state_wait
+        val (head, text, color) = when (s) {
+            RegistrationState.Ok -> Triple(R.string.headline_ready, R.string.state_online, R.color.brand_green_light)
+            RegistrationState.Progress -> Triple(R.string.headline_wait, R.string.state_connecting, R.color.state_wait)
+            RegistrationState.Failed -> Triple(R.string.headline_off, R.string.state_failed, R.color.state_error)
+            else -> Triple(R.string.headline_off, R.string.state_offline, R.color.state_wait)
         }
+        b.headline.setText(head)
         b.state.setText(text)
         b.stateDot.setColorFilter(getColor(color))
     }
@@ -109,28 +112,42 @@ class MainActivity : AppCompatActivity() {
 
     private class HistoryAdapter(val items: List<CallLog>) : RecyclerView.Adapter<HistoryAdapter.VH>() {
         class VH(v: android.view.View) : RecyclerView.ViewHolder(v) {
-            val title: TextView = v.findViewById(android.R.id.text1)
-            val sub: TextView = v.findViewById(android.R.id.text2)
+            val icon: android.widget.ImageView = v.findViewById(R.id.icon)
+            val title: TextView = v.findViewById(R.id.title)
+            val status: TextView = v.findViewById(R.id.status)
+            val time: TextView = v.findViewById(R.id.time)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            VH(LayoutInflater.from(parent.context).inflate(android.R.layout.simple_list_item_2, parent, false))
+            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_call, parent, false))
 
         override fun getItemCount() = items.size
 
         override fun onBindViewHolder(h: VH, i: Int) {
             val log = items[i]
             val ctx = h.itemView.context
-            val who = log.remoteAddress.displayName?.takeIf { it.isNotBlank() } ?: log.remoteAddress.username ?: "?"
-            val status = when (log.status) {
-                Call.Status.Success -> ctx.getString(R.string.call_answered)
-                Call.Status.Missed -> ctx.getString(R.string.call_missed)
-                Call.Status.Declined -> ctx.getString(R.string.call_declined)
-                else -> ctx.getString(R.string.call_other)
+            val who = log.remoteAddress.displayName?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.intercom)
+            val (status, color, icon) = when (log.status) {
+                Call.Status.Success -> Triple(R.string.call_answered, R.color.brand_green, R.drawable.ic_videocam)
+                Call.Status.Missed -> Triple(R.string.call_missed, R.color.state_error, R.drawable.ic_call_missed)
+                Call.Status.Declined -> Triple(R.string.call_declined, R.color.state_error, R.drawable.ic_call_missed)
+                else -> Triple(R.string.call_other, R.color.ink, R.drawable.ic_videocam)
             }
-            val time = DateFormat.format("dd.MM HH:mm", Date(log.startDate * 1000))
             h.title.text = who
-            h.sub.text = "$time · $status"
+            h.status.setText(status)
+            h.status.setTextColor(ctx.getColor(color))
+            h.icon.setImageResource(icon)
+            h.icon.backgroundTintList = android.content.res.ColorStateList.valueOf(ctx.getColor(color))
+            h.time.text = whenText(ctx, log.startDate * 1000)
+        }
+
+        private fun whenText(ctx: android.content.Context, ms: Long): String {
+            val hm = DateFormat.format("HH:mm", Date(ms)).toString()
+            return when {
+                android.text.format.DateUtils.isToday(ms) -> "${ctx.getString(R.string.today)}, $hm"
+                android.text.format.DateUtils.isToday(ms + 86_400_000L) -> "${ctx.getString(R.string.yesterday)}, $hm"
+                else -> DateFormat.format("dd.MM, HH:mm", Date(ms)).toString()
+            }
         }
     }
 }
