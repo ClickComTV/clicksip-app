@@ -11,7 +11,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.clicksip.app.databinding.ActivityCallBinding
 import org.linphone.core.Call
-import org.linphone.core.Reason
 
 /** Incoming / active call: intercom video, answer, decline, open door. */
 class CallActivity : AppCompatActivity() {
@@ -48,7 +47,7 @@ class CallActivity : AppCompatActivity() {
         LinphoneManager.core.nativeVideoWindowId = b.remoteVideo
 
         b.answer.setOnClickListener { LinphoneManager.currentCall()?.let { LinphoneManager.answer(it) } }
-        b.decline.setOnClickListener { LinphoneManager.currentCall()?.decline(Reason.Declined) ?: finish() }
+        b.decline.setOnClickListener { LinphoneManager.currentCall()?.let { LinphoneManager.decline(it) } ?: finish() }
         b.hangup.setOnClickListener { LinphoneManager.currentCall()?.terminate() ?: finish() }
         b.openDoor.setOnClickListener {
             val call = LinphoneManager.currentCall() ?: return@setOnClickListener
@@ -68,7 +67,7 @@ class CallActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == ACTION_ANSWER) {
-            LinphoneManager.currentCall()?.let { if (it.state == Call.State.IncomingReceived) LinphoneManager.answer(it) }
+            LinphoneManager.currentCall()?.let { if (LinphoneManager.isRinging(it)) LinphoneManager.answer(it) }
         }
     }
 
@@ -139,7 +138,7 @@ class CallActivity : AppCompatActivity() {
             return
         }
         b.caller.text = CallNotifications.callerName(call)
-        val incoming = call.state == Call.State.IncomingReceived || call.state == Call.State.IncomingEarlyMedia
+        val incoming = LinphoneManager.isRinging(call)
         b.incomingButtons.visibility = if (incoming) View.VISIBLE else View.GONE
         b.activeButtons.visibility = if (incoming) View.GONE else View.VISIBLE
         // The door opens only once the call is answered.

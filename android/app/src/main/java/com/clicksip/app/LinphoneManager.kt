@@ -34,6 +34,20 @@ object LinphoneManager {
     private val regListeners = mutableSetOf<(RegistrationState) -> Unit>()
     private val callListeners = mutableSetOf<(Call, Call.State) -> Unit>()
 
+    /**
+     * Calls accepted silently in the background so the intercom starts sending
+     * its picture while we are still "ringing". Mic and sound stay off until
+     * the user presses Answer.
+     */
+    private val previewCalls = mutableSetOf<String>()
+    private const val PREVIEW_TIMEOUT_MS = 60_000L
+
+    fun isPreview(call: Call) = call.callLog.callId in previewCalls
+
+    /** True while the user hasn't answered yet (ringing or silent preview). */
+    fun isRinging(call: Call) = isPreview(call) ||
+        call.state == Call.State.IncomingReceived || call.state == Call.State.IncomingEarlyMedia
+
     fun addRegistrationListener(l: (RegistrationState) -> Unit) { regListeners += l; l(registrationState) }
     fun removeRegistrationListener(l: (RegistrationState) -> Unit) { regListeners -= l }
     fun addCallListener(l: (Call, Call.State) -> Unit) { callListeners += l }
@@ -58,9 +72,15 @@ object LinphoneManager {
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     } catch (_: Exception) {}
+                    // Take the call silently right away so the picture shows while ringing.
+                    main.postDelayed({ if (call.state == Call.State.IncomingReceived) startPreview(call) }, 300)
                 }
-                Call.State.Connected, Call.State.StreamsRunning -> CallNotifications.showOngoing(appContext, call)
-                Call.State.End, Call.State.Error, Call.State.Released -> CallNotifications.cancel(appContext)
+                Call.State.Connected, Call.State.StreamsRunning ->
+                    if (!isPreview(call)) CallNotifications.showOngoing(appContext, call)
+                Call.State.End, Call.State.Error, Call.State.Released -> {
+                    if (previewCalls.remove(call.callLog.callId)) Ringer.stop()
+                    CallNotifications.cancel(appContext)
+                }
                 else -> {}
             }
             state?.let { s -> callListeners.toList().forEach { it(call, s) } }
@@ -148,15 +168,47 @@ object LinphoneManager {
 
     fun currentCall(): Call? = core.currentCall ?: core.calls.firstOrNull()
 
+    private fun startPreview(call: Call) {
+        val id = call.callLog.callId
+        previewCalls += id
+        core.isMicEnabled = false
+        accept(call)
+        call.microphoneMuted = true
+        call.speakerMuted = true
+        Ringer.start(appContext)
+        // Nobody answered: hang up like an unanswered call.
+        main.postDelayed({
+            if (id in previewCalls) core.calls.firstOrNull { it.callLog.callId == id }?.terminate()
+        }, PREVIEW_TIMEOUT_MS)
+    }
+
     fun answer(call: Call) {
+        if (isPreview(call)) {
+            previewCalls -= call.callLog.callId
+            Ringer.stop()
+            core.isMicEnabled = true
+            call.microphoneMuted = false
+            call.speakerMuted = false
+            CallNotifications.showOngoing(appContext, call)
+            callListeners.toList().forEach { it(call, call.state) }
+            return
+        }
+        core.isMicEnabled = true
+        accept(call)
+    }
+
+    /** Declines a ringing call; a call in silent preview is hung up instead. */
+    fun decline(call: Call) {
+        if (isPreview(call)) call.terminate() else call.decline(org.linphone.core.Reason.Declined)
+    }
+
+    private fun accept(call: Call) {
         val params = core.createCallParams(call)
         if (params == null) {
             call.accept()
             return
         }
         params.isVideoEnabled = true
-        params.isMicEnabled = true
-        core.isMicEnabled = true
         // Send a static picture (never the real camera) so that video RTP
         // flows both ways: FreePBX learns our real address from the packets
         // we send (symmetric RTP); with recvonly it never sends us video.

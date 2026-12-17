@@ -3,7 +3,6 @@ package com.clicksip.app
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import org.linphone.core.Reason
 
 /** Handles Decline / Hang up buttons from the call notification. */
 class CallActionReceiver : BroadcastReceiver() {
@@ -16,7 +15,7 @@ class CallActionReceiver : BroadcastReceiver() {
         LinphoneManager.start(context)
         val call = LinphoneManager.currentCall() ?: return CallNotifications.cancel(context)
         when (intent.action) {
-            DECLINE -> call.decline(Reason.Declined)
+            DECLINE -> LinphoneManager.decline(call)
             HANGUP -> call.terminate()
         }
     }
