@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
             m.show()
         }
         askPermissions()
+        UpdateChecker.check(this)
     }
 
     private fun confirmLogout() {

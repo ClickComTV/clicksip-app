@@ -17,8 +17,10 @@ android {
         applicationId = "com.clicksip.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI sets BUILD_NUMBER so every build is newer than the last one.
+        val build = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.0.$build"
     }
 
     // Fixed debug key (committed on purpose) so every CI build installs

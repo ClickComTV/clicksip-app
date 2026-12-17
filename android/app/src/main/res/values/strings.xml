@@ -45,4 +45,8 @@
     <string name="speaker">Difuzor</string>
     <string name="keypad">Tastatură</string>
     <string name="no_video">Fără imagine video</string>
+    <string name="update_title">Actualizare disponibilă</string>
+    <string name="update_message">Versiunea %1$s a aplicației ClickSIP este disponibilă. Descarc-o și instaleaz-o peste cea curentă.</string>
+    <string name="update_download">Descarcă</string>
+    <string name="update_later">Mai târziu</string>
 </resources>
