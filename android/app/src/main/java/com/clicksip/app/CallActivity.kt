@@ -1,6 +1,7 @@
 package com.clicksip.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,6 +22,8 @@ class CallActivity : AppCompatActivity() {
     private lateinit var b: ActivityCallBinding
     private val handler = Handler(Looper.getMainLooper())
     private var connectedAt = 0L
+    private var player: androidx.media3.exoplayer.ExoPlayer? = null
+    private var previewAsked = false
 
     private val callListener: (Call, Call.State) -> Unit = { _, _ -> runOnUiThread { render() } }
 
@@ -85,6 +88,7 @@ class CallActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        stopPreview()
         super.onDestroy()
         if (LinphoneManager.isStarted) LinphoneManager.core.nativeVideoWindowId = null
     }
@@ -131,6 +135,32 @@ class CallActivity : AppCompatActivity() {
         b.speaker.isSelected = !onSpeaker
     }
 
+    /** Shows the intercom camera (through the PBX) while the phone rings. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun startPreview(p: PushRegistration.Preview) {
+        if (player != null || isFinishing) return
+        val call = LinphoneManager.currentCall() ?: return
+        if (!LinphoneManager.isRinging(call)) return
+        val uri = p.url.replaceFirst("rtsp://", "rtsp://${Uri.encode(p.user)}:${Uri.encode(p.pass)}@")
+        val source = androidx.media3.exoplayer.rtsp.RtspMediaSource.Factory()
+            .setForceUseRtpTcp(true)
+            .createMediaSource(androidx.media3.common.MediaItem.fromUri(uri))
+        player = androidx.media3.exoplayer.ExoPlayer.Builder(this).build().apply {
+            volume = 0f
+            setVideoTextureView(b.preview)
+            setMediaSource(source)
+            prepare()
+            playWhenReady = true
+        }
+        b.preview.visibility = View.VISIBLE
+    }
+
+    private fun stopPreview() {
+        player?.release()
+        player = null
+        b.preview.visibility = View.GONE
+    }
+
     private fun render() {
         val call = LinphoneManager.currentCall()
         if (call == null || call.state == Call.State.End || call.state == Call.State.Released || call.state == Call.State.Error) {
@@ -149,6 +179,11 @@ class CallActivity : AppCompatActivity() {
             // Door intercoms are loud and far: default to loudspeaker.
             if (!b.speaker.isSelected) toggleSpeaker()
         }
+        if (incoming && !previewAsked) {
+            previewAsked = true
+            PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { startPreview(p) } }
+        }
+        if (!incoming) stopPreview()
         b.noVideo.visibility = if (incoming || call.currentParams.isVideoEnabled) View.GONE else View.VISIBLE
     }
 }

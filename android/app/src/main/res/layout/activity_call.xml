@@ -15,6 +15,17 @@
         app:layout_constraintTop_toBottomOf="@id/timer"
         android:layout_marginTop="24dp" />
 
+    <!-- Live picture from the intercom camera while the phone is ringing -->
+    <TextureView
+        android:id="@+id/preview"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/remoteVideo"
+        app:layout_constraintEnd_toEndOf="@id/remoteVideo"
+        app:layout_constraintStart_toStartOf="@id/remoteVideo"
+        app:layout_constraintTop_toTopOf="@id/remoteVideo" />
+
     <TextView
         android:id="@+id/noVideo"
         android:layout_width="wrap_content"

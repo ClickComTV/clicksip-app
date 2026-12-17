@@ -50,6 +50,40 @@ object PushRegistration {
         request(gatewayUrl(acc), "POST", body)
     }
 
+    data class Preview(val url: String, val user: String, val pass: String)
+
+    /**
+     * Asks the gateway for the intercom's live stream for the call ringing us
+     * right now. Calls back with null when there is none.
+     */
+    fun preview(ctx: Context, cb: (Preview?) -> Unit) {
+        val s = Settings(ctx)
+        val acc = s.account ?: return cb(null)
+        val body = signed(acc, s.deviceId, "").toString()
+        thread {
+            val result = try {
+                val c = URL("${gatewayUrl(acc)}/api/preview").openConnection() as HttpURLConnection
+                c.requestMethod = "POST"
+                c.doOutput = true
+                c.connectTimeout = 4000
+                c.readTimeout = 4000
+                c.setRequestProperty("content-type", "application/json")
+                c.outputStream.use { it.write(body.toByteArray()) }
+                if (c.responseCode == 200) {
+                    val j = JSONObject(c.inputStream.bufferedReader().readText())
+                    Preview(j.getString("url"), j.getString("user"), j.getString("pass"))
+                } else {
+                    Log.i(TAG, "preview -> ${c.responseCode}")
+                    null
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "preview failed: ${e.message}")
+                null
+            }
+            cb(result)
+        }
+    }
+
     fun unregister(ctx: Context) {
         val s = Settings(ctx)
         val acc = s.account ?: return
