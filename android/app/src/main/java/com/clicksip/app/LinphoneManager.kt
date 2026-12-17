@@ -147,6 +147,8 @@ object LinphoneManager {
             return
         }
         params.isVideoEnabled = true
+        params.isMicEnabled = true
+        core.isMicEnabled = true
         // Send a static picture (never the real camera) so that video RTP
         // flows both ways: FreePBX learns our real address from the packets
         // we send (symmetric RTP); with recvonly it never sends us video.

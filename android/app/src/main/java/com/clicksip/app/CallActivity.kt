@@ -55,12 +55,6 @@ class CallActivity : AppCompatActivity() {
             LinphoneManager.openDoor(call)
             Toast.makeText(this, R.string.door_opening, Toast.LENGTH_SHORT).show()
         }
-        b.mute.setOnClickListener {
-            val core = LinphoneManager.core
-            core.isMicEnabled = !core.isMicEnabled
-            b.mute.isSelected = !core.isMicEnabled
-            b.mute.setText(if (core.isMicEnabled) R.string.mute else R.string.unmute)
-        }
         b.speaker.setOnClickListener { toggleSpeaker() }
         b.keypad.setOnClickListener { showKeypad() }
 

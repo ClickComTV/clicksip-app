@@ -119,15 +119,6 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/mute"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="8dp"
-                android:layout_weight="1"
-                android:text="@string/mute"
-                android:textColor="@android:color/white" />
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/keypad"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"

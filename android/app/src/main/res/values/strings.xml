@@ -46,8 +46,6 @@
     <string name="hangup">Închide</string>
     <string name="open_door">Deschide ușa</string>
     <string name="door_opening">Comanda de deschidere a fost trimisă</string>
-    <string name="mute">Oprește microfonul</string>
-    <string name="unmute">Pornește microfonul</string>
     <string name="speaker">Difuzor</string>
     <string name="keypad">Tastatură</string>
     <string name="no_video">Fără imagine video</string>
