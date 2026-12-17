@@ -48,14 +48,6 @@ class MainActivity : AppCompatActivity() {
         b.accountUri.text = getString(R.string.account_uri, acc.sipUser, acc.sipDomain)
         b.history.layoutManager = LinearLayoutManager(this)
 
-        b.doorCode.setText(settings.doorCode)
-        b.dtmfInfo.isChecked = settings.dtmfViaSipInfo
-        b.saveSettings.setOnClickListener {
-            settings.doorCode = b.doorCode.text.toString().ifBlank { "#" }
-            settings.dtmfViaSipInfo = b.dtmfInfo.isChecked
-            LinphoneManager.applyDtmfSettings(settings)
-            b.saveSettings.text = getString(R.string.saved)
-        }
         b.pushState.text = getString(
             if (PushRegistration.isAvailable(this)) R.string.push_on else R.string.push_off,
         )

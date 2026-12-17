@@ -68,16 +68,6 @@ class Settings(context: Context) {
         get() = prefs.getString("account", null)?.let { Provisioning.fromJson(it) }
         set(v) = prefs.edit().putString("account", v?.toJson()).apply()
 
-    /** DTMF code that opens the door on the intercom (Hikvision default "#"). */
-    var doorCode: String
-        get() = prefs.getString("doorCode", "#") ?: "#"
-        set(v) = prefs.edit().putString("doorCode", v).apply()
-
-    /** Send DTMF as SIP INFO instead of RFC 2833 (RFC 2833 works like PortSIP UC). */
-    var dtmfViaSipInfo: Boolean
-        get() = prefs.getBoolean("dtmfInfo", false)
-        set(v) = prefs.edit().putBoolean("dtmfInfo", v).apply()
-
     val deviceId: String
         get() = prefs.getString("deviceId", null) ?: java.util.UUID.randomUUID().toString().also {
             prefs.edit().putString("deviceId", it).apply()

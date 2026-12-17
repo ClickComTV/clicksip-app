@@ -52,7 +52,7 @@ class CallActivity : AppCompatActivity() {
         b.hangup.setOnClickListener { LinphoneManager.currentCall()?.terminate() ?: finish() }
         b.openDoor.setOnClickListener {
             val call = LinphoneManager.currentCall() ?: return@setOnClickListener
-            LinphoneManager.openDoor(call, Settings(this).doorCode)
+            LinphoneManager.openDoor(call)
             Toast.makeText(this, R.string.door_opening, Toast.LENGTH_SHORT).show()
         }
         b.mute.setOnClickListener {

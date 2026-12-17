@@ -82,13 +82,10 @@ object LinphoneManager {
         }
         core.addListener(listener)
         core.start()
-        applyDtmfSettings(Settings(appContext))
+        // Door opens with "#" sent as RFC 2833, like PortSIP UC.
+        core.useInfoForDtmf = false
+        core.useRfc2833ForDtmf = true
         Settings(appContext).account?.let { configureAccount(it) }
-    }
-
-    fun applyDtmfSettings(s: Settings) {
-        core.useInfoForDtmf = s.dtmfViaSipInfo
-        core.useRfc2833ForDtmf = !s.dtmfViaSipInfo
     }
 
     /** Replaces any existing account with the given one and registers it. */
@@ -158,7 +155,9 @@ object LinphoneManager {
         call.acceptWithParams(params)
     }
 
-    fun openDoor(call: Call, code: String) {
-        call.sendDtmfs(code)
+    const val DOOR_CODE = "#"
+
+    fun openDoor(call: Call) {
+        call.sendDtmfs(DOOR_CODE)
     }
 }
