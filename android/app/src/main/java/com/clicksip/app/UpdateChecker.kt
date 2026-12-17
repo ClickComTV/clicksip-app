@@ -16,10 +16,14 @@ import kotlin.concurrent.thread
  */
 object UpdateChecker {
     private const val LATEST = "https://api.github.com/repos/ClickComTV/clicksip-app/releases/latest"
-    private var shownThisRun = false
+    // The app process lives on in the background, so remember which build we
+    // already offered instead of asking only once per process.
+    private var offeredBuild = 0
+    private var lastCheck = 0L
 
     fun check(activity: Activity) {
-        if (shownThisRun) return
+        if (System.currentTimeMillis() - lastCheck < 60_000) return
+        lastCheck = System.currentTimeMillis()
         thread {
             try {
                 val c = URL(LATEST).openConnection() as HttpURLConnection
@@ -29,21 +33,22 @@ object UpdateChecker {
                 if (c.responseCode != 200) return@thread
                 val j = JSONObject(c.inputStream.bufferedReader().readText())
                 val build = j.optString("tag_name").removePrefix("build-").toIntOrNull() ?: return@thread
-                if (build <= BuildConfig.VERSION_CODE) return@thread
+                if (build <= BuildConfig.VERSION_CODE || build <= offeredBuild) return@thread
                 val assets = j.optJSONArray("assets") ?: return@thread
                 val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                     .firstOrNull { it.optString("name").endsWith(".apk") }
                     ?.optString("browser_download_url") ?: return@thread
-                activity.runOnUiThread { offer(activity, "1.0.$build", apk) }
+                activity.runOnUiThread { offer(activity, build, apk) }
             } catch (e: Exception) {
                 Log.i("ClickSIP", "update check: ${e.message}")
             }
         }
     }
 
-    private fun offer(activity: Activity, version: String, url: String) {
-        if (activity.isFinishing || shownThisRun) return
-        shownThisRun = true
+    private fun offer(activity: Activity, build: Int, url: String) {
+        if (activity.isFinishing || build <= offeredBuild) return
+        offeredBuild = build
+        val version = "1.0.$build"
         AlertDialog.Builder(activity)
             .setTitle(R.string.update_title)
             .setMessage(activity.getString(R.string.update_message, version))

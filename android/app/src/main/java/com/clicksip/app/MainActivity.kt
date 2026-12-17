@@ -60,7 +60,6 @@ class MainActivity : AppCompatActivity() {
         askPermissions()
         askBatteryExemption()
         KeepAliveService.start(this)
-        UpdateChecker.check(this)
     }
 
     private fun confirmLogout() {
@@ -82,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         LinphoneManager.addCallListener(callListener)
         LinphoneManager.core.ensureRegistered()
         PushRegistration.refresh(this)
+        UpdateChecker.check(this)
         loadHistory()
         if (LinphoneManager.core.callsNb > 0) startActivity(Intent(this, CallActivity::class.java))
     }
