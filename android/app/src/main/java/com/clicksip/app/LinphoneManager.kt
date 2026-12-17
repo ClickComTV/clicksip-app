@@ -41,6 +41,8 @@ object LinphoneManager {
      */
     private val previewCalls = mutableSetOf<String>()
     private const val PREVIEW_TIMEOUT_MS = 60_000L
+    // Off: the intercom shows the call as answered during a silent preview.
+    private const val SILENT_PREVIEW = false
 
     private fun idOf(call: Call): String = call.callLog.callId ?: ""
 
@@ -75,7 +77,7 @@ object LinphoneManager {
                         )
                     } catch (_: Exception) {}
                     // Take the call silently right away so the picture shows while ringing.
-                    main.postDelayed({ if (call.state == Call.State.IncomingReceived) startPreview(call) }, 300)
+                    if (SILENT_PREVIEW) main.postDelayed({ if (call.state == Call.State.IncomingReceived) startPreview(call) }, 300)
                 }
                 Call.State.Connected, Call.State.StreamsRunning ->
                     if (!isPreview(call)) CallNotifications.showOngoing(appContext, call)
