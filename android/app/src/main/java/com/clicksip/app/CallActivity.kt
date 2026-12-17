@@ -142,12 +142,14 @@ class CallActivity : AppCompatActivity() {
         val incoming = call.state == Call.State.IncomingReceived || call.state == Call.State.IncomingEarlyMedia
         b.incomingButtons.visibility = if (incoming) View.VISIBLE else View.GONE
         b.activeButtons.visibility = if (incoming) View.GONE else View.VISIBLE
+        // The door opens only once the call is answered.
+        b.openDoor.visibility = if (incoming) View.GONE else View.VISIBLE
         b.status.setText(if (incoming) R.string.incoming_video_call else R.string.in_call)
         if (!incoming && connectedAt == 0L && call.state == Call.State.StreamsRunning) {
             connectedAt = System.currentTimeMillis()
             // Door intercoms are loud and far: default to loudspeaker.
             if (!b.speaker.isSelected) toggleSpeaker()
         }
-        b.noVideo.visibility = if (call.currentParams.isVideoEnabled) View.GONE else View.VISIBLE
+        b.noVideo.visibility = if (incoming || call.currentParams.isVideoEnabled) View.GONE else View.VISIBLE
     }
 }

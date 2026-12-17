@@ -56,7 +56,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/status" />
 
-    <!-- Door button is available while ringing and during the call -->
+    <!-- Door button: shown once the call is answered -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/openDoor"
         android:layout_width="0dp"
