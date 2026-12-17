@@ -42,7 +42,9 @@ object LinphoneManager {
     private val previewCalls = mutableSetOf<String>()
     private const val PREVIEW_TIMEOUT_MS = 60_000L
 
-    fun isPreview(call: Call) = call.callLog.callId in previewCalls
+    private fun idOf(call: Call): String = call.callLog.callId ?: ""
+
+    fun isPreview(call: Call) = idOf(call) in previewCalls
 
     /** True while the user hasn't answered yet (ringing or silent preview). */
     fun isRinging(call: Call) = isPreview(call) ||
@@ -78,7 +80,7 @@ object LinphoneManager {
                 Call.State.Connected, Call.State.StreamsRunning ->
                     if (!isPreview(call)) CallNotifications.showOngoing(appContext, call)
                 Call.State.End, Call.State.Error, Call.State.Released -> {
-                    if (previewCalls.remove(call.callLog.callId)) Ringer.stop()
+                    if (previewCalls.remove(idOf(call))) Ringer.stop()
                     CallNotifications.cancel(appContext)
                 }
                 else -> {}
@@ -169,7 +171,7 @@ object LinphoneManager {
     fun currentCall(): Call? = core.currentCall ?: core.calls.firstOrNull()
 
     private fun startPreview(call: Call) {
-        val id = call.callLog.callId
+        val id = idOf(call)
         previewCalls += id
         core.isMicEnabled = false
         accept(call)
@@ -178,13 +180,13 @@ object LinphoneManager {
         Ringer.start(appContext)
         // Nobody answered: hang up like an unanswered call.
         main.postDelayed({
-            if (id in previewCalls) core.calls.firstOrNull { it.callLog.callId == id }?.terminate()
+            if (id in previewCalls) core.calls.firstOrNull { idOf(it) == id }?.terminate()
         }, PREVIEW_TIMEOUT_MS)
     }
 
     fun answer(call: Call) {
         if (isPreview(call)) {
-            previewCalls -= call.callLog.callId
+            previewCalls -= idOf(call)
             Ringer.stop()
             core.isMicEnabled = true
             call.microphoneMuted = false
