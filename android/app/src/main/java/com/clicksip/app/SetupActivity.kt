@@ -38,6 +38,7 @@ class SetupActivity : AppCompatActivity() {
         LinphoneManager.start(this)
         LinphoneManager.configureAccount(p)
         PushRegistration.refresh(this)
+        KeepAliveService.start(this)
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }

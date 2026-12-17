@@ -49,8 +49,16 @@ object LinphoneManager {
         override fun onCallStateChanged(core: Core, call: Call, state: Call.State?, message: String) {
             Log.i(TAG, "call ${call.remoteAddress.asStringUriOnly()} -> $state")
             when (state) {
-                Call.State.IncomingReceived, Call.State.IncomingEarlyMedia ->
-                    if (state == Call.State.IncomingReceived) CallNotifications.showIncoming(appContext, call)
+                Call.State.IncomingReceived -> {
+                    CallNotifications.showIncoming(appContext, call)
+                    // Bring the call screen up even when the app is in the background.
+                    try {
+                        appContext.startActivity(
+                            android.content.Intent(appContext, CallActivity::class.java)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } catch (_: Exception) {}
+                }
                 Call.State.Connected, Call.State.StreamsRunning -> CallNotifications.showOngoing(appContext, call)
                 Call.State.End, Call.State.Error, Call.State.Released -> CallNotifications.cancel(appContext)
                 else -> {}

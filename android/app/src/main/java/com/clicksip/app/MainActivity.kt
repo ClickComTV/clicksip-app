@@ -56,6 +56,8 @@ class MainActivity : AppCompatActivity() {
             m.show()
         }
         askPermissions()
+        askBatteryExemption()
+        KeepAliveService.start(this)
         UpdateChecker.check(this)
     }
 
@@ -65,6 +67,7 @@ class MainActivity : AppCompatActivity() {
                 PushRegistration.unregister(this)
                 LinphoneManager.removeAccount()
                 settings.account = null
+                KeepAliveService.stop(this)
                 startActivity(Intent(this, SetupActivity::class.java))
                 finish()
             }.setNegativeButton(android.R.string.cancel, null).show()
@@ -102,6 +105,19 @@ class MainActivity : AppCompatActivity() {
         val logs = LinphoneManager.core.callLogs.take(50)
         b.emptyHistory.visibility = if (logs.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
         b.history.adapter = HistoryAdapter(logs)
+    }
+
+    /** Without this many phones kill the app in the background and calls stop arriving. */
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun askBatteryExemption() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        try {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    .setData(Uri.parse("package:$packageName")),
+            )
+        } catch (_: Exception) {}
     }
 
     private fun askPermissions() {

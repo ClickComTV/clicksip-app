@@ -8,5 +8,6 @@ class ClickSipApp : Application() {
         CallNotifications.createChannels(this)
         LinphoneManager.start(this)
         PushRegistration.refresh(this)
+        KeepAliveService.start(this)
     }
 }
