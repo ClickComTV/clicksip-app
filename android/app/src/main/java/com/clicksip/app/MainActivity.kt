@@ -81,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         LinphoneManager.addRegistrationListener(regListener)
         LinphoneManager.addCallListener(callListener)
         LinphoneManager.core.ensureRegistered()
+        PushRegistration.refresh(this)
         loadHistory()
         if (LinphoneManager.core.callsNb > 0) startActivity(Intent(this, CallActivity::class.java))
     }
