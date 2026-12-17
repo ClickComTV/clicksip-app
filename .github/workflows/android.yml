@@ -37,16 +37,16 @@ jobs:
         run: echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
       - name: Release key
         env:
-          CLICKSIP_KEYSTORE_B64: ${{ secrets.CLICKSIP_KEYSTORE_B64 }}
+          CLICKSIP_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         if: env.CLICKSIP_KEYSTORE_B64 != ''
         run: |
           echo "$CLICKSIP_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/clicksip.jks"
           echo "CLICKSIP_KEYSTORE=$RUNNER_TEMP/clicksip.jks" >> "$GITHUB_ENV"
       - name: Build APK
         env:
-          CLICKSIP_KEYSTORE_PASSWORD: ${{ secrets.CLICKSIP_KEYSTORE_PASSWORD }}
-          CLICKSIP_KEY_ALIAS: ${{ secrets.CLICKSIP_KEY_ALIAS }}
-          CLICKSIP_KEY_PASSWORD: ${{ secrets.CLICKSIP_KEY_PASSWORD }}
+          CLICKSIP_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          CLICKSIP_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          CLICKSIP_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: gradle assembleDebug assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:

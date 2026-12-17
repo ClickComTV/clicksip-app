@@ -26,7 +26,7 @@ android {
     // Fixed debug key (committed on purpose) so every CI build installs
     // over the previous one without wiping data. Release uses its own key.
     // Release key: never in the repository. CI writes it from the
-    // CLICKSIP_KEYSTORE_B64 secret; locally point CLICKSIP_KEYSTORE at it.
+    // RELEASE_KEYSTORE_BASE64 secret; locally point CLICKSIP_KEYSTORE at it.
     val releaseKeystore = System.getenv("CLICKSIP_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         getByName("debug") {
