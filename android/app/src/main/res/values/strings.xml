@@ -6,14 +6,10 @@
     <string name="incoming_video_call">Apel video de la interfon</string>
     <string name="in_call">În apel</string>
 
-    <string name="setup_title">Configurare cont</string>
-    <string name="setup_hint">Scanează codul QR primit de la administrator sau introdu datele contului.</string>
-    <string name="scan_qr">Scanează cod QR</string>
-    <string name="scan_prompt">Îndreaptă camera spre codul QR ClickSIP</string>
-    <string name="qr_invalid">Codul QR nu este un cod ClickSIP valid</string>
-    <string name="or_manual">sau manual</string>
-    <string name="server">Server (domeniu sau IP FreePBX)</string>
-    <string name="port">Port</string>
+    <string name="setup_title">Conectare</string>
+    <string name="connect">Conectează</string>
+    <string name="setup_hint">Interfonul tău, pe telefon</string>
+    <string name="server">Server</string>
     <string name="user">Extensie</string>
     <string name="password">Parolă</string>
     <string name="save">Salvează</string>
