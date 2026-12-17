@@ -51,4 +51,8 @@
     <string name="update_later">Mai târziu</string>
     <string name="channel_keep_alive">Conexiune activă</string>
     <string name="keep_alive_text">Pregătit pentru apeluri de la interfon</string>
+    <string name="autostart_title">Pornire automată</string>
+    <string name="autostart_text">Ca interfonul să sune și după ce repornești telefonul, pornește „Pornire automată” (Autostart / Автозапуск) pentru ClickSIP în ecranul care se deschide.</string>
+    <string name="autostart_open">Deschide setarea</string>
+    <string name="later">Mai târziu</string>
 </resources>

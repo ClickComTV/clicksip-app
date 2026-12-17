@@ -45,11 +45,13 @@ class MainActivity : AppCompatActivity() {
         b.menu.setOnClickListener { v ->
             val m = android.widget.PopupMenu(this, v)
             m.menu.add(0, 1, 0, R.string.source_code)
+            if (AutoStart.needed) m.menu.add(0, 3, 0, R.string.autostart_title)
             m.menu.add(0, 2, 1, R.string.logout)
             m.setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url))))
                     2 -> confirmLogout()
+                    3 -> AutoStart.show(this)
                 }
                 true
             }
@@ -111,7 +113,10 @@ class MainActivity : AppCompatActivity() {
     @android.annotation.SuppressLint("BatteryLife")
     private fun askBatteryExemption() {
         val pm = getSystemService(android.os.PowerManager::class.java)
-        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        if (pm.isIgnoringBatteryOptimizations(packageName)) {
+            AutoStart.askOnce(this)
+            return
+        }
         try {
             startActivity(
                 Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
