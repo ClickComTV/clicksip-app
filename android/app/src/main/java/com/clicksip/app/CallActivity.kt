@@ -231,6 +231,8 @@ class CallActivity : AppCompatActivity() {
             handingOver = true
             call.addListener(handOver)
             call.requestNotifyNextVideoFrameDecoded()
+            // Ask the intercom for a full picture now instead of waiting for the next one.
+            handler.postDelayed({ try { LinphoneManager.currentCall()?.sendVfuRequest() } catch (_: Exception) {} }, 300)
             handler.postDelayed({ stopPreview() }, 10000)
         } else if (!incoming && !handingOver) {
             stopPreview()
