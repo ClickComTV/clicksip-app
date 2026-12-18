@@ -35,6 +35,15 @@ class CallActivity : AppCompatActivity() {
         override fun onNextVideoFrameDecoded(call: Call) { runOnUiThread { stopPreview() } }
     }
 
+    // Picture that came with the call itself while ringing (early media).
+    private var earlyVideo = false
+    private var earlyWatch = false
+    private val earlyFrame = object : org.linphone.core.CallListenerStub() {
+        override fun onNextVideoFrameDecoded(call: Call) {
+            runOnUiThread { earlyVideo = true; stopPreview(); render() }
+        }
+    }
+
     private val callListener: (Call, Call.State) -> Unit = { _, _ -> runOnUiThread { render() } }
 
     private val ticker = object : Runnable {
@@ -99,6 +108,7 @@ class CallActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         stopPreview()
+        if (earlyWatch) LinphoneManager.currentCall()?.removeListener(earlyFrame)
         super.onDestroy()
         if (LinphoneManager.isStarted) LinphoneManager.core.nativeVideoWindowId = null
     }
@@ -148,7 +158,7 @@ class CallActivity : AppCompatActivity() {
     /** Shows the intercom camera (through the PBX) while the phone rings. */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun startPreview(p: PushRegistration.Preview) {
-        if (player != null || isFinishing || previewFailed || previewShown) return
+        if (player != null || isFinishing || previewFailed || previewShown || earlyVideo) return
         previewInfo = p
         previewTries++
         val call = LinphoneManager.currentCall() ?: return
@@ -223,9 +233,21 @@ class CallActivity : AppCompatActivity() {
             // Door intercoms are loud and far: default to loudspeaker.
             if (!b.speaker.isSelected) toggleSpeaker()
         }
+        if (incoming && !earlyWatch) {
+            earlyWatch = true
+            call.addListener(earlyFrame)
+            call.requestNotifyNextVideoFrameDecoded()
+        }
+        // No picture from the call within 3 s: fall back to the camera stream
+        // through the PBX (if one is set up for this intercom).
         if (incoming && !previewAsked) {
             previewAsked = true
-            PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { startPreview(p) } }
+            handler.postDelayed({
+                val c = LinphoneManager.currentCall()
+                if (!earlyVideo && c != null && LinphoneManager.isRinging(c)) {
+                    PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { if (!earlyVideo) startPreview(p) } }
+                }
+            }, 3000)
         }
         if (!incoming && player != null && !handingOver) {
             handingOver = true
@@ -238,7 +260,7 @@ class CallActivity : AppCompatActivity() {
             stopPreview()
         }
         b.noVideo.visibility = when {
-            incoming -> if (previewFailed) View.VISIBLE else View.GONE
+            incoming -> if (previewFailed && !earlyVideo) View.VISIBLE else View.GONE
             call.currentParams.isVideoEnabled -> View.GONE
             else -> View.VISIBLE
         }

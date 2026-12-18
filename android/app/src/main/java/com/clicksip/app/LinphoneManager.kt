@@ -44,6 +44,15 @@ object LinphoneManager {
     // Off: the intercom shows the call as answered during a silent preview.
     private const val SILENT_PREVIEW = false
 
+    /**
+     * Early media: while ringing we answer "183 Session Progress" with our
+     * media address (not "200 OK"), so the intercom can already send its
+     * picture through the PBX but still shows the call as not answered.
+     * Mic and sound stay off until the user presses Answer.
+     */
+    private const val EARLY_MEDIA = true
+    private val earlyCalls = mutableSetOf<String>()
+
     private fun idOf(call: Call): String = call.callLog.callId ?: ""
 
     fun isPreview(call: Call) = idOf(call) in previewCalls
@@ -78,11 +87,14 @@ object LinphoneManager {
                     } catch (_: Exception) {}
                     // Take the call silently right away so the picture shows while ringing.
                     if (SILENT_PREVIEW) main.postDelayed({ if (call.state == Call.State.IncomingReceived) startPreview(call) }, 300)
+                    else if (EARLY_MEDIA) main.postDelayed({ if (call.state == Call.State.IncomingReceived) startEarlyMedia(call) }, 200)
                 }
                 Call.State.Connected, Call.State.StreamsRunning ->
                     if (!isPreview(call)) CallNotifications.showOngoing(appContext, call)
                 Call.State.End, Call.State.Error, Call.State.Released -> {
-                    if (previewCalls.remove(idOf(call))) Ringer.stop()
+                    val a = previewCalls.remove(idOf(call))
+                    val b = earlyCalls.remove(idOf(call))
+                    if (a || b) Ringer.stop()
                     CallNotifications.cancel(appContext)
                 }
                 else -> {}
@@ -192,7 +204,30 @@ object LinphoneManager {
         }, PREVIEW_TIMEOUT_MS)
     }
 
+    private fun startEarlyMedia(call: Call) {
+        val params = mediaParams(call) ?: return
+        earlyCalls += idOf(call)
+        core.isMicEnabled = false
+        try {
+            call.acceptEarlyMediaWithParams(params)
+        } catch (e: Exception) {
+            Log.w(TAG, "early media failed: ${e.message}")
+            earlyCalls -= idOf(call)
+            core.isMicEnabled = true
+            return
+        }
+        call.speakerMuted = true
+        // Linphone's own ringtone stops once early media starts: use ours.
+        core.stopRinging()
+        Ringer.start(appContext)
+        Log.i(TAG, "early media sent (183) for ${idOf(call)}")
+    }
+
     fun answer(call: Call) {
+        if (earlyCalls.remove(idOf(call))) {
+            Ringer.stop()
+            call.speakerMuted = false
+        }
         if (isPreview(call)) {
             previewCalls -= idOf(call)
             Ringer.stop()
@@ -213,18 +248,20 @@ object LinphoneManager {
     }
 
     private fun accept(call: Call) {
-        val params = core.createCallParams(call)
-        if (params == null) {
-            call.accept()
-            return
-        }
+        val params = mediaParams(call)
+        if (params == null) call.accept() else call.acceptWithParams(params)
+    }
+
+    /** Same media for early media and for the answer, so nothing is renegotiated. */
+    private fun mediaParams(call: Call): org.linphone.core.CallParams? {
+        val params = core.createCallParams(call) ?: return null
         params.isVideoEnabled = true
         // Send a static picture (never the real camera) so that video RTP
         // flows both ways: FreePBX learns our real address from the packets
         // we send (symmetric RTP); with recvonly it never sends us video.
         core.videoDevicesList.firstOrNull { it.startsWith("StaticImage") }?.let { core.videoDevice = it }
         params.videoDirection = MediaDirection.SendRecv
-        call.acceptWithParams(params)
+        return params
     }
 
     const val DOOR_CODE = "#"
