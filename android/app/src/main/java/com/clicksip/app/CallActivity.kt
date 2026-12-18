@@ -26,6 +26,8 @@ class CallActivity : AppCompatActivity() {
     private var previewAsked = false
     private var previewFailed = false
     private var previewShown = false
+    private var previewInfo: PushRegistration.Preview? = null
+    private var previewTries = 0
 
     private val callListener: (Call, Call.State) -> Unit = { _, _ -> runOnUiThread { render() } }
 
@@ -140,7 +142,9 @@ class CallActivity : AppCompatActivity() {
     /** Shows the intercom camera (through the PBX) while the phone rings. */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun startPreview(p: PushRegistration.Preview) {
-        if (player != null || isFinishing) return
+        if (player != null || isFinishing || previewFailed || previewShown) return
+        previewInfo = p
+        previewTries++
         val call = LinphoneManager.currentCall() ?: return
         if (!LinphoneManager.isRinging(call)) return
         val uri = p.url.replaceFirst("rtsp://", "rtsp://${Uri.encode(p.user)}:${Uri.encode(p.pass)}@")
@@ -150,7 +154,12 @@ class CallActivity : AppCompatActivity() {
         player = androidx.media3.exoplayer.ExoPlayer.Builder(this).build().apply {
             addListener(object : androidx.media3.common.Player.Listener {
                 override fun onRenderedFirstFrame() { previewShown = true }
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) { previewError() }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    android.util.Log.w("ClickSIP", "preview error ${error.errorCodeName}: ${error.cause}")
+                    // The relay starts the intercom stream on demand, so the first
+                    // answer may not describe the picture yet: try again shortly.
+                    retryPreview()
+                }
             })
             volume = 0f
             setVideoTextureView(b.preview)
@@ -160,7 +169,21 @@ class CallActivity : AppCompatActivity() {
         }
         b.preview.visibility = View.VISIBLE
         // No picture after a few seconds: say so instead of a black box.
-        handler.postDelayed({ if (player != null && !previewShown) previewError() }, 8000)
+        // Connected but no picture yet (the first answer may lack the video
+        // details, and then only sound plays): start over.
+        val tryNo = previewTries
+        handler.postDelayed({ if (!previewShown && player != null && previewTries == tryNo) retryPreview() }, 3000)
+        if (previewTries == 1) handler.postDelayed({ if (!previewShown) previewError() }, 12000)
+    }
+
+    private fun retryPreview() {
+        val again = previewInfo
+        player?.release(); player = null
+        if (again != null && previewTries < 4 && !previewFailed) {
+            handler.postDelayed({ startPreview(again) }, 1000)
+        } else {
+            previewError()
+        }
     }
 
     private fun previewError() {
