@@ -15,9 +15,6 @@ class SetupActivity : AppCompatActivity() {
         b = ActivitySetupBinding.inflate(layoutInflater)
         setContentView(b.root)
 
-        // Opened from a clicksip:// link
-        intent?.data?.toString()?.let { Provisioning.fromQr(it) }?.let { save(it); return }
-
         b.saveButton.setOnClickListener {
             val server = b.server.text.toString().trim()
             val user = b.user.text.toString().trim()

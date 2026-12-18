@@ -1,14 +1,9 @@
 package com.clicksip.app
 
 import android.content.Context
-import android.net.Uri
-import android.util.Base64
 import org.json.JSONObject
 
-/**
- * Account settings, usually delivered by the `clicksip://provision?d=...` QR
- * code that the push gateway's `provision.js add` command prints.
- */
+/** Account settings, typed in by the user on the setup screen. */
 data class Provisioning(
     val sipDomain: String,
     val sipPort: Int,
@@ -33,29 +28,6 @@ data class Provisioning(
                 j.getString("sipUser"), j.getString("sipPassword"), j.getString("displayName"),
                 j.optString("pushUrl").ifEmpty { null }, j.optString("pushKey").ifEmpty { null },
             )
-        }
-
-        /** Parses the QR link, or returns null if it is not a ClickSIP link. */
-        fun fromQr(raw: String): Provisioning? = try {
-            val uri = Uri.parse(raw.trim())
-            if (uri.scheme != "clicksip" || uri.host != "provision") null else {
-                val d = uri.getQueryParameter("d") ?: return null
-                val json = JSONObject(String(Base64.decode(d, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)))
-                val sip = json.getJSONObject("sip")
-                val push = json.optJSONObject("push")
-                Provisioning(
-                    sipDomain = sip.getString("domain"),
-                    sipPort = sip.optInt("port", 5060),
-                    sipTransport = sip.optString("transport", "udp"),
-                    sipUser = sip.getString("user"),
-                    sipPassword = sip.getString("password"),
-                    displayName = json.optString("name", sip.getString("user")),
-                    pushUrl = push?.optString("url")?.ifEmpty { null },
-                    pushKey = push?.optString("key")?.ifEmpty { null },
-                )
-            }
-        } catch (e: Exception) {
-            null
         }
     }
 }

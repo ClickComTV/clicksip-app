@@ -23,18 +23,12 @@ android {
         versionName = "1.0.$build"
     }
 
-    // Fixed debug key (committed on purpose) so every CI build installs
-    // over the previous one without wiping data. Release uses its own key.
     // Release key: never in the repository. CI writes it from the
     // RELEASE_KEYSTORE_BASE64 secret; locally point CLICKSIP_KEYSTORE at it.
+    // Without it the release APK stays unsigned (it can't be installed), so a
+    // build can never go out signed with a key that others have.
     val releaseKeystore = System.getenv("CLICKSIP_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         if (releaseKeystore != null) {
             create("clicksip") {
                 storeFile = releaseKeystore
@@ -46,9 +40,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Test builds install as a separate app and can never replace
+            // the real ClickSIP on a phone.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = false
-            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("clicksip") else signingConfigs.getByName("debug")
+            signingConfig = releaseKeystore?.let { signingConfigs.getByName("clicksip") }
         }
     }
     compileOptions {

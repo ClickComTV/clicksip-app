@@ -8,14 +8,15 @@ buton de deschidere a ușii.
 - `ios/` – aplicația iOS (Swift, Linphone SDK, CallKit + PushKit) – în lucru
 - `brand/` – logo și iconițe ClickSIP
 
-## Instalare pe emulator / telefon Android
+## Instalare pe telefon Android
 
-1. Deschide tab-ul **Actions** → ultimul „Android build" → descarcă
-   `ClickSIP-debug-apk`.
-2. Dezarhivează și trage fișierul `app-debug.apk` peste fereastra emulatorului
-   (sau `adb install app-debug.apk`).
-3. În aplicație: „Scanează cod QR" sau completează manual serverul FreePBX,
-   extensia și parola.
+Descarcă și instalează **doar** APK-ul din pagina Releases:
+https://github.com/ClickComTV/clicksip-app/releases/latest/download/ClickSIP.apk
+
+Este semnat cu cheia privată ClickSIP. Aplicația verifică singură dacă a apărut
+o versiune nouă. În aplicație completezi serverul FreePBX, extensia și parola.
+
+Build-urile din pull request-uri doar verifică codul și nu produc APK-uri.
 
 ## Notificări push
 

@@ -113,6 +113,12 @@ object LinphoneManager {
             it.enable(m == "PCMU" || m == "PCMA" || m == "OPUS" || m == "TELEPHONE-EVENT")
         }
         core.addListener(listener)
+        // Listen on random local ports instead of the well-known 5060, so other
+        // devices on the same Wi-Fi can't easily send us calls directly.
+        core.transports = core.transports.apply {
+            if (udpPort > 0) udpPort = -1
+            if (tcpPort > 0) tcpPort = -1
+        }
         core.start()
         // Door opens with "#" sent as RFC 2833, like PortSIP UC.
         core.useInfoForDtmf = false
@@ -161,7 +167,7 @@ object LinphoneManager {
             p.isRegisterEnabled = false
             acc.params = p
         }
-        main.postDelayed({ core.clearAccounts(); core.clearAllAuthInfo() }, 1500)
+        main.postDelayed({ core.clearAccounts(); core.clearAllAuthInfo(); core.clearCallLogs() }, 1500)
     }
 
     /** Called when a push arrives: make sure we are registered right now. */

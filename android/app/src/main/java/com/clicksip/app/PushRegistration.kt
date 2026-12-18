@@ -23,8 +23,18 @@ object PushRegistration {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { send(ctx, it) }
     }
 
-    /** Push gateway runs on the FreePBX server unless the account says otherwise. */
-    private fun gatewayUrl(acc: Provisioning) = acc.pushUrl ?: "http://${acc.sipDomain}:3100"
+    /**
+     * The push gateway runs on the FreePBX server. An older account may carry
+     * its own gateway URL; it is used only if it points at that same server.
+     */
+    private fun gatewayUrl(acc: Provisioning): String {
+        val default = "http://${acc.sipDomain}:3100"
+        val custom = acc.pushUrl?.let { android.net.Uri.parse(it) } ?: return default
+        val ok = (custom.scheme == "https" || custom.scheme == "http") &&
+            custom.host.equals(acc.sipDomain, ignoreCase = true) &&
+            custom.userInfo == null && custom.query == null && custom.fragment == null
+        return if (ok) acc.pushUrl.trimEnd('/') else default
+    }
 
     /**
      * Proves the extension with an HMAC of the SIP password, so the password

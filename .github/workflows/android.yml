@@ -47,13 +47,15 @@ jobs:
           CLICKSIP_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           CLICKSIP_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           CLICKSIP_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: gradle assembleDebug assembleRelease --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ClickSIP-debug-apk
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
+        # Pull requests only check that the code builds: they never produce
+        # an APK that anyone could install.
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            gradle assembleDebug --stacktrace
+          else
+            test -n "$CLICKSIP_KEYSTORE" || { echo "Release key secret missing: refusing to build an unsigned release"; exit 1; }
+            gradle assembleRelease --stacktrace
+          fi
       # Every build of main becomes a GitHub Release; the app checks the
       # latest release and offers the APK as an update.
       - name: Publish release
