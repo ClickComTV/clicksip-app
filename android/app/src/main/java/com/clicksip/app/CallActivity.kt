@@ -24,6 +24,8 @@ class CallActivity : AppCompatActivity() {
     private var connectedAt = 0L
     private var player: androidx.media3.exoplayer.ExoPlayer? = null
     private var previewAsked = false
+    private var previewFailed = false
+    private var previewShown = false
 
     private val callListener: (Call, Call.State) -> Unit = { _, _ -> runOnUiThread { render() } }
 
@@ -146,6 +148,10 @@ class CallActivity : AppCompatActivity() {
             .setForceUseRtpTcp(true)
             .createMediaSource(androidx.media3.common.MediaItem.fromUri(uri))
         player = androidx.media3.exoplayer.ExoPlayer.Builder(this).build().apply {
+            addListener(object : androidx.media3.common.Player.Listener {
+                override fun onRenderedFirstFrame() { previewShown = true }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) { previewError() }
+            })
             volume = 0f
             setVideoTextureView(b.preview)
             setMediaSource(source)
@@ -153,6 +159,14 @@ class CallActivity : AppCompatActivity() {
             playWhenReady = true
         }
         b.preview.visibility = View.VISIBLE
+        // No picture after a few seconds: say so instead of a black box.
+        handler.postDelayed({ if (player != null && !previewShown) previewError() }, 8000)
+    }
+
+    private fun previewError() {
+        previewFailed = true
+        stopPreview()
+        render()
     }
 
     private fun stopPreview() {
@@ -184,6 +198,10 @@ class CallActivity : AppCompatActivity() {
             PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { startPreview(p) } }
         }
         if (!incoming) stopPreview()
-        b.noVideo.visibility = if (incoming || call.currentParams.isVideoEnabled) View.GONE else View.VISIBLE
+        b.noVideo.visibility = when {
+            incoming -> if (previewFailed) View.VISIBLE else View.GONE
+            call.currentParams.isVideoEnabled -> View.GONE
+            else -> View.VISIBLE
+        }
     }
 }
