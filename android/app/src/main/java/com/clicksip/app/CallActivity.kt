@@ -28,6 +28,12 @@ class CallActivity : AppCompatActivity() {
     private var previewShown = false
     private var previewInfo: PushRegistration.Preview? = null
     private var previewTries = 0
+    private var handingOver = false
+    // After Answer, keep the preview on screen until the call's own video
+    // shows its first picture, so there is no black gap.
+    private val handOver = object : org.linphone.core.CallListenerStub() {
+        override fun onNextVideoFrameDecoded(call: Call) { runOnUiThread { stopPreview() } }
+    }
 
     private val callListener: (Call, Call.State) -> Unit = { _, _ -> runOnUiThread { render() } }
 
@@ -193,6 +199,7 @@ class CallActivity : AppCompatActivity() {
     }
 
     private fun stopPreview() {
+        if (handingOver) LinphoneManager.currentCall()?.removeListener(handOver)
         player?.release()
         player = null
         b.preview.visibility = View.GONE
@@ -220,7 +227,14 @@ class CallActivity : AppCompatActivity() {
             previewAsked = true
             PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { startPreview(p) } }
         }
-        if (!incoming) stopPreview()
+        if (!incoming && player != null && !handingOver) {
+            handingOver = true
+            call.addListener(handOver)
+            call.requestNotifyNextVideoFrameDecoded()
+            handler.postDelayed({ stopPreview() }, 10000)
+        } else if (!incoming && !handingOver) {
+            stopPreview()
+        }
         b.noVideo.visibility = when {
             incoming -> if (previewFailed) View.VISIBLE else View.GONE
             call.currentParams.isVideoEnabled -> View.GONE
