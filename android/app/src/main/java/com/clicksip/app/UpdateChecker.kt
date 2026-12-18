@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
  * the APK when N is newer than this build. Needs the repository to be public.
  */
 object UpdateChecker {
-    private const val LATEST = "https://api.github.com/repos/ClickComTV/clicksip-app/releases/latest"
+    private const val LATEST_PAGE = "https://github.com/ClickComTV/clicksip-app/releases/latest"
     // The app process lives on in the background, so remember which build we
     // already offered instead of asking only once per process.
     private var offeredBuild = 0
@@ -26,18 +26,18 @@ object UpdateChecker {
         lastCheck = System.currentTimeMillis()
         thread {
             try {
-                val c = URL(LATEST).openConnection() as HttpURLConnection
+                // The web redirect of releases/latest names the newest tag and,
+                // unlike the GitHub API, is not limited to 60 checks an hour.
+                val c = URL(LATEST_PAGE).openConnection() as HttpURLConnection
+                c.instanceFollowRedirects = false
+                c.requestMethod = "HEAD"
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                if (c.responseCode != 200) return@thread
-                val j = JSONObject(c.inputStream.bufferedReader().readText())
-                val build = j.optString("tag_name").removePrefix("build-").toIntOrNull() ?: return@thread
+                val loc = c.getHeaderField("Location") ?: return@thread
+                c.disconnect()
+                val build = loc.substringAfterLast("/tag/build-", "").toIntOrNull() ?: return@thread
                 if (build <= BuildConfig.VERSION_CODE || build <= offeredBuild) return@thread
-                val assets = j.optJSONArray("assets") ?: return@thread
-                val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                    .firstOrNull { it.optString("name").endsWith(".apk") }
-                    ?.optString("browser_download_url") ?: return@thread
+                val apk = "https://github.com/ClickComTV/clicksip-app/releases/download/build-$build/ClickSIP.apk"
                 activity.runOnUiThread { offer(activity, build, apk) }
             } catch (e: Exception) {
                 Log.i("ClickSIP", "update check: ${e.message}")
