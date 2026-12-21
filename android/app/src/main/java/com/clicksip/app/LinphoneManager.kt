@@ -77,8 +77,14 @@ object LinphoneManager {
 
         override fun onCallStateChanged(core: Core, call: Call, state: Call.State?, message: String) {
             Log.i(TAG, "call ${call.remoteAddress.asStringUriOnly()} -> $state")
+            // Stop ringing as soon as the call is answered, declined or gone
+            // (a silent preview or early media keeps ringing until Answer).
+            if (state != Call.State.IncomingReceived && state != Call.State.IncomingEarlyMedia &&
+                !isPreview(call) && idOf(call) !in earlyCalls && core.calls.none { it.state == Call.State.IncomingReceived }
+            ) Ringer.stop()
             when (state) {
                 Call.State.IncomingReceived -> {
+                    Ringer.start(appContext)
                     CallNotifications.showIncoming(appContext, call)
                     // Bring the call screen up even when the app is in the background.
                     try {
@@ -126,6 +132,11 @@ object LinphoneManager {
             val m = it.mimeType.uppercase()
             it.enable(m == "PCMU" || m == "PCMA" || m == "OPUS" || m == "TELEPHONE-EVENT")
         }
+        // Ringing is ours (Ringer): the phone's own ringtone on the ring volume,
+        // looping, with vibration. Linphone's ringing was too quiet.
+        core.isNativeRingingEnabled = false
+        core.ring = null
+        core.isVibrationOnIncomingCallEnabled = false
         core.addListener(listener)
         // Listen on random local ports instead of the well-known 5060, so other
         // devices on the same Wi-Fi can't easily send us calls directly.

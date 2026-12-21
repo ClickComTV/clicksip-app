@@ -30,6 +30,10 @@ object Ringer {
                 play()
             }
         } catch (_: Exception) {}
+        // Silent mode: no sound, no vibration. Vibrate mode: vibration only
+        // (the ringtone follows the ring volume, which is 0 then).
+        val mode = ctx.getSystemService(android.media.AudioManager::class.java)?.ringerMode
+        if (mode == android.media.AudioManager.RINGER_MODE_SILENT) return
         try {
             vibrator = if (Build.VERSION.SDK_INT >= 31) {
                 ctx.getSystemService(VibratorManager::class.java).defaultVibrator
