@@ -233,7 +233,7 @@ class CallActivity : AppCompatActivity() {
             // Door intercoms are loud and far: default to loudspeaker.
             if (!b.speaker.isSelected) toggleSpeaker()
         }
-        if (incoming && !earlyWatch) {
+        if (incoming && !earlyWatch && LinphoneManager.EARLY_MEDIA) {
             earlyWatch = true
             call.addListener(earlyFrame)
             call.requestNotifyNextVideoFrameDecoded()
@@ -247,7 +247,7 @@ class CallActivity : AppCompatActivity() {
                 if (!earlyVideo && c != null && LinphoneManager.isRinging(c)) {
                     PushRegistration.preview(this) { p -> if (p != null) runOnUiThread { if (!earlyVideo) startPreview(p) } }
                 }
-            }, 3000)
+            }, if (LinphoneManager.EARLY_MEDIA) 3000L else 0L)
         }
         if (!incoming && player != null && !handingOver) {
             handingOver = true

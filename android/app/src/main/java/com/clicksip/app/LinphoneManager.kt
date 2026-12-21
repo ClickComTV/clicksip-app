@@ -50,7 +50,9 @@ object LinphoneManager {
      * picture through the PBX but still shows the call as not answered.
      * Mic and sound stay off until the user presses Answer.
      */
-    private const val EARLY_MEDIA = true
+    // Off: Hikvision door stations send sound but no picture before the answer
+    // (tested 2026-12-21), so the picture comes from the PBX camera relay.
+    const val EARLY_MEDIA = false
     private val earlyCalls = mutableSetOf<String>()
 
     private fun idOf(call: Call): String = call.callLog.callId ?: ""
