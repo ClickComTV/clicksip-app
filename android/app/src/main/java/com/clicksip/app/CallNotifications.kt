@@ -6,30 +6,29 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import org.linphone.core.Call
 
 /** Full-screen incoming call notification and the ongoing call notification. */
 object CallNotifications {
-    private const val CH_INCOMING = "incoming_calls"
+    // v2: silent. Linphone already plays the ringtone; a channel sound on top
+    // of it made the phone ring twice. (A channel's sound can't be changed
+    // once created, hence the new id; the old one is deleted.)
+    private const val CH_INCOMING = "incoming_calls_v2"
+    private const val CH_INCOMING_OLD = "incoming_calls"
     private const val CH_ONGOING = "ongoing_calls"
     private const val ID = 1001
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val ring = NotificationChannel(CH_INCOMING, ctx.getString(R.string.channel_incoming), NotificationManager.IMPORTANCE_HIGH).apply {
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-            )
-            enableVibration(true)
+            setSound(null, null)
+            enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         val ongoing = NotificationChannel(CH_ONGOING, ctx.getString(R.string.channel_ongoing), NotificationManager.IMPORTANCE_LOW)
+        nm.deleteNotificationChannel(CH_INCOMING_OLD)
         nm.createNotificationChannels(listOf(ring, ongoing))
     }
 
